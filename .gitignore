@@ -19,6 +19,7 @@ recetas-backend/storage/logs/*.log
 recetas-backend/storage/framework/cache/data/*
 recetas-backend/storage/framework/sessions/*
 recetas-backend/storage/framework/views/*
+.phpunit.result.cache
 
 # ===== Carpetas de la raíz (fuera de frontend/backend) =====
 /capturas/
