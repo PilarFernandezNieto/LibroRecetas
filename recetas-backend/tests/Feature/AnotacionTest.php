@@ -11,9 +11,18 @@ class AnotacionTest extends TestCase
 {
 
     use RefreshDatabase;
-    /**
-     * A basic feature test example.
-     */
+    /** Datos válidos para crear una nota; cada test puede cambiar lo que necesite */
+
+    private function datosValidos(array $cambios = []): array
+    {
+        return array_merge([
+            'texto' => 'Me salió muy bien, la próxima vez con menos sal',
+            'valoracion' => 4,
+            'fecha_prueba' => '2026-11-20'
+        ], $cambios);
+    }
+
+
     public function test_el_listado_de_notas_es_publico(): void
     {
         // Preparar una receta con dos notas
