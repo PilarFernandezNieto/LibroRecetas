@@ -8,32 +8,10 @@ use App\Models\User;
 
 class AnotacionPolicy
 {
-    /**
-     * Determine whether the user can view any models.
-     */
-    public function viewAny(User $user): bool
-    {
-        return false;
-    }
+
 
     /**
-     * Determine whether the user can view the model.
-     */
-    public function view(User $user, Anotacion $anotacion): bool
-    {
-        return false;
-    }
-
-    /**
-     * Determine whether the user can create models.
-     */
-    public function create(User $user): bool
-    {
-        return false;
-    }
-
-    /**
-     * Determine whether the user can update the model.
+     * El autor de la nota y un admin pueden editarla
      */
     public function update(User $user, Anotacion $anotacion): bool
     {
@@ -41,26 +19,10 @@ class AnotacionPolicy
     }
 
     /**
-     * Determine whether the user can delete the model.
+     * El autor de la nota y un admin pueden borrarla
      */
     public function delete(User $user, Anotacion $anotacion): bool
     {
         return $user->id === $anotacion->user_id || $user->is_admin;
-    }
-
-    /**
-     * Determine whether the user can restore the model.
-     */
-    public function restore(User $user, Anotacion $anotacion): bool
-    {
-        return false;
-    }
-
-    /**
-     * Determine whether the user can permanently delete the model.
-     */
-    public function forceDelete(User $user, Anotacion $anotacion): bool
-    {
-        return false;
     }
 }

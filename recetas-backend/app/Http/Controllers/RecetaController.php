@@ -105,13 +105,12 @@ class RecetaController extends Controller
      */
     public function show(Receta $receta)
     {
-        // Carga un ingrediente con los datos de las tablas relacionadas (dificultades - ingredientes)
-        // Anotaciones con su autor (solo id y name, para no exponer email) en una consulta cada una: sin N+1.
+        // Receta con sus relaciones, más la media y el número de notas.
+        // Las notas en sí se piden aparte, en /recetas/{slug}/anotaciones
         return $receta->load([
             'dificultad',
             'ingredientes',
             'categoria',
-            'anotaciones' => fn($q) => $q->with('user:id,name')->latest(),
         ])->loadAvg('anotaciones', 'valoracion')->loadCount('anotaciones');
     }
 

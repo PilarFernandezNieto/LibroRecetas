@@ -21,7 +21,7 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('nullable', function (Blueprint $table) {
+        Schema::table('recetas', function (Blueprint $table) {
             $table->mediumText('intro')->nullable(false)->change();
         });
     }
