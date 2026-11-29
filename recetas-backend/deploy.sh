@@ -19,7 +19,7 @@ log() {
     echo "[deploy] $1"
 }
 
-cd "$APP_DIR
+cd "$APP_DIR"
 
 COMMIT_ANTES="$(git rev-parse HEAD)"
 
