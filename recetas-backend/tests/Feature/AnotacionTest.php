@@ -166,4 +166,87 @@ class AnotacionTest extends TestCase
         $response->assertCreated();
         $this->assertDatabaseCount('anotaciones', 1);
     }
+
+    public function test_el_autor_puede_editar_su_nota(): void
+    {
+        $anotacion = Anotacion::factory()->create();
+        Sanctum::actingAs($anotacion->user);
+
+        $response = $this->putJson("/api/anotaciones/{$anotacion->id}", $this->datosValidos(['texto' => 'Texto corregido']));
+
+        $response->assertOk();
+        $this->assertDatabaseHas('anotaciones', [
+            'id' => $anotacion->id,
+            'texto' => 'Texto corregido'
+        ]);
+    }
+    public function test_el_autor_puede_borrar_su_nota(): void
+    {
+        $anotacion = Anotacion::factory()->create();
+        Sanctum::actingAs($anotacion->user);
+
+        $response = $this->deleteJson("/api/anotaciones/{$anotacion->id}");
+
+        $response->assertOk();
+        $this->assertModelMissing($anotacion);
+    }
+
+    public function test_otro_usuario_no_puede_editar_en_nota_ajena(): void
+    {
+        $anotacion = Anotacion::factory()->create(['texto' => 'Texto original']);
+        Sanctum::actingAs(User::factory()->create());
+
+        $response = $this->putJson("/api/anotaciones/{$anotacion->id}", $this->datosValidos(['texto' => 'Intento de cambio']));
+
+        $response->assertForbidden(); // 403
+        $this->assertDatabaseHas('anotaciones', [
+            'id' => $anotacion->id,
+            'texto' => 'Texto original'
+        ]);
+    }
+
+    public function test_otro_usuario_no_puede_borrar_nota_ajena(): void
+    {
+        $anotacion = Anotacion::factory()->create();
+        Sanctum::actingAs(User::factory()->create());
+
+        $response = $this->deleteJson("/api/anotaciones/{$anotacion->id}");
+
+        $response->assertForbidden(); // 403
+        $this->assertModelExists($anotacion);
+    }
+
+    public function test_un_admin_puede_editar_en_nota_ajena(): void
+    {
+        $anotacion = Anotacion::factory()->create(['texto' => 'Texto original']);
+        Sanctum::actingAs(User::factory()->admin()->create());
+
+        $response = $this->putJson("/api/anotaciones/{$anotacion->id}", $this->datosValidos(['texto' => 'Editado por el admin']));
+
+        $response->assertOk();
+        $this->assertDatabaseHas('anotaciones', [
+            'id' => $anotacion->id,
+            'texto' => 'Editado por el admin'
+        ]);
+    }
+
+    public function test_un_admin_puede_borrar_nota_ajena(): void
+    {
+        $anotacion = Anotacion::factory()->create();
+        Sanctum::actingAs(User::factory()->admin()->create());
+
+        $response = $this->deleteJson("/api/anotaciones/{$anotacion->id}");
+
+        $response->assertOk();
+        $this->assertModelMissing($anotacion);
+    }
+    public function test_un_invitado_no_puede_borrar_ni_editar_notas(): void
+    {
+        $anotacion = Anotacion::factory()->create();
+
+        $response = $this->putJson("/api/anotaciones/{$anotacion->id}", $this->datosValidos())->assertUnauthorized();
+        $response = $this->deleteJson("/api/anotaciones/{$anotacion->id}")->assertUnauthorized();
+
+        $this->assertModelExists($anotacion);
+    }
 }
