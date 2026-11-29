@@ -32,6 +32,7 @@ const actualizar = useActualizarAnotacion(props.slug)
 
 // El modo se decide una sola vez: este componente se monta ya en modo crear o en modo editar
 const editando = props.anotacion !== null
+const idBase = editando ? `anotacion-${props.anotacion.id}` : 'anotacion-nueva'
 const mutacion = editando ? actualizar : crear
 const isPending = mutacion.isPending
 const errores = computed(() => mutacion.error.value?.response?.data?.errors ?? {})
@@ -55,10 +56,10 @@ const guardar = () => {
   <div>
     <form @submit.prevent="guardar" class="mb-6">
       <div>
-        <InputLabel for="texto" value="Anotación" />
+        <InputLabel :for="`${idBase}-texto`" value="Anotación" />
         <textarea
           v-model="form.texto"
-          id="texto"
+          :id="`${idBase}-texto`"
           rows="4"
           placeholder="¿Qué tal te salió?"
           class="mt-1 block w-full border-terracota-oscuro bg-papel focus:border-terracota-oscuro rounded-sm shadow-sm placeholder:text-gray-500"
@@ -68,9 +69,9 @@ const guardar = () => {
 
       <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <InputLabel for="fecha_prueba" value="Fecha" />
+          <InputLabel :for="`${idBase}-fecha`" value="Fecha" />
           <TextInput
-            id="fecha_prueba"
+            :id="`${idBase}-fecha`"
             type="date"
             class="mt-2 block w-full"
             v-model="form.fecha_prueba"

@@ -4,6 +4,7 @@ import { useAnotaciones } from '../composables/useAnotaciones'
 import { useAuthStore } from '../stores/auth.js'
 import AnotacionForm from './AnotacionForm.vue'
 import AnotacionItem from './AnotacionItem.vue'
+import { FwbSpinner } from 'flowbite-vue'
 
 import { useRoute } from 'vue-router'
 import { computed, ref } from 'vue'
@@ -32,35 +33,45 @@ const estadoUsuario = computed(() => {
 })
 </script>
 <template>
-  <h2 class="font-titulares text-2xl text-terracota-oscuro mb-4">Notas</h2>
-  <div class="p-4 border border-terracota-oscuro rounded fondo-base">
-    <p v-if="estadoUsuario === 'invitado'" class="mb-4">
-      ¿Quieres comentar algo?
-      <RouterLink :to="{ name: 'login', query: { redirect: route.fullPath } }" class="underline"
-        >Inicia Sesión</RouterLink
-      >
-      para dejar tu nota.
-    </p>
-    <p v-else-if="estadoUsuario === 'sin-verificar'" class="mb-4">
-      <RouterLink :to="{ name: 'verify-email' }" class="underline">Verifica tu correo</RouterLink>
-      para poder dejar notas.
-    </p>
-    <p v-else-if="estadoUsuario === 'ya-anotada'" class="mb-4">
-      Ya has dejado tu nota en esta receta.
-    </p>
+  <section class="mt-4">
+    <h2 class="font-titulares text-2xl text-terracota-oscuro mb-4">Notas</h2>
 
-    <template v-else-if="estadoUsuario === 'puede-anotar'">
-      <AnotacionForm v-if="mostrarFormulario" :slug="slug" @terminado="mostrarFormulario = false" />
-      <SecondaryButton v-else class="mb-4" @click="mostrarFormulario = true"
-        >¿Quieres comentar algo?</SecondaryButton
-      >
+    <div v-if="estadoUsuario !== 'sin-datos'" class="mb-6 font-principal text-antracita/80">
+      <p v-if="estadoUsuario === 'invitado'">
+        ¿Quieres comentar algo?
+        <RouterLink :to="{ name: 'login', query: { redirect: route.fullPath } }" class="underline"
+          >Inicia Sesión</RouterLink
+        >
+        para dejar tu nota.
+      </p>
+      <p v-else-if="estadoUsuario === 'sin-verificar'">
+        <RouterLink :to="{ name: 'verify-email' }" class="underline">Verifica tu correo</RouterLink>
+        para poder dejar notas.
+      </p>
+      <p v-else-if="estadoUsuario === 'ya-anotada'">Ya has dejado tu nota en esta receta.</p>
+
+      <template v-else-if="estadoUsuario === 'puede-anotar'">
+        <AnotacionForm
+          v-if="mostrarFormulario"
+          :slug="slug"
+          @terminado="mostrarFormulario = false"
+        />
+        <SecondaryButton v-else class="mb-4" @click="mostrarFormulario = true"
+          >¿Quieres comentar algo?</SecondaryButton
+        >
+      </template>
+    </div>
+
+    <template v-if="isLoading">
+      <div class="flex justify-center mb-8"><fwb-spinner size="10" color="green" /></div>
     </template>
-    <p v-if="isLoading">Cargando...</p>
-    <p v-else-if="isError">Ha ocurrido un error</p>
-    <p v-else-if="!anotaciones.length">Todavía no hay notas</p>
+    <p v-else-if="isError" class="font-principal text-antracita/70">Ha ocurrido un error</p>
+    <p v-else-if="!anotaciones.length" class="font-principal text-antracita/70">
+      Todavía no hay notas
+    </p>
 
-    <ul v-else>
+    <ul v-else class="grid grid-cols-1 md:grid-cols-2 gap-4">
       <AnotacionItem v-for="a in anotaciones" :key="a.id" :anotacion="a" :slug="slug" />
     </ul>
-  </div>
+  </section>
 </template>

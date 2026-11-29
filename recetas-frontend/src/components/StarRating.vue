@@ -13,6 +13,10 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  colorVacio: {
+    type: String,
+    default: 'text-antracita/20',
+  },
 })
 
 const emit = defineEmits(['update:modelValue'])
@@ -41,7 +45,7 @@ const porcentaje = computed(() => (valor.value / 5) * 100)
       />
       <span
         class="text-3xl leading-none rounded-sm peer-focus-visible:ring-2 peer-focus-visible:ring-terracota"
-        :class="n <= valor ? 'text-terracota' : 'text-antracita'"
+        :class="n <= valor ? 'text-terracota' : colorVacio"
         >★</span
       >
     </label>
@@ -54,7 +58,7 @@ const porcentaje = computed(() => (valor.value / 5) * 100)
     :aria-label="`${valor} de 5`"
     class="relative inline-block text-xl leading-none"
   >
-    <span class="text-antracita/20">★★★★★</span>
+    <span :class="n <= valor ? 'text-terracota' : colorVacio">★★★★★</span>
     <span
       class="absolute left-0 top-0 overflow-hidden whitespace-nowrap text-terracota"
       :style="{ width: `${porcentaje}%` }"

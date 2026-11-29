@@ -50,7 +50,7 @@ const filtrados = computed(() => {
         {{ receta.nombre }}
       </h3>
       <div v-if="receta.anotaciones_count > 0" class="flex items-center gap-2 mt-2">
-        <StarRating :model-value="receta.anotaciones_avg_valoracion" />
+        <StarRating :model-value="receta.anotaciones_avg_valoracion" color-vacio="text-papel/40" />
         <span class="text-xs text-papel/80 font-principal">({{ receta.anotaciones_count }})</span>
       </div>
     </div>
