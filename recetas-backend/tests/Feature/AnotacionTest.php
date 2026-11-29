@@ -249,4 +249,55 @@ class AnotacionTest extends TestCase
 
         $this->assertModelExists($anotacion);
     }
+
+    public function test_borrar_una_receta_borra_sus_notas(): void
+    {
+        $receta = Receta::factory()->create();
+        Anotacion::factory()->count(2)->create(['receta_id' => $receta->id]);
+
+        $receta->delete();
+
+        $this->assertDatabaseCount('anotaciones', 0);
+    }
+
+    public function test_la_ficha_devuelve_la_media_y_el_numero_de_notas(): void
+    {
+        $receta = Receta::factory()->create();
+        Anotacion::factory()->create(['receta_id' => $receta->id, 'valoracion' => 4]);
+        Anotacion::factory()->create(['receta_id' => $receta->id, 'valoracion' => 5]);
+
+        $response = $this->getJson("/api/recetas/{$receta->slug}");
+
+        $response->assertOk();
+        $response->assertJsonPath('anotaciones_count', 2);
+        $this->assertEquals(4.5, (float) $response->json('anotaciones_avg_valoracion'));
+    }
+
+    public function test_una_receta_sin_notas_tiene_la_media_vacia(): void
+    {
+        // Preparar
+        $receta = Receta::factory()->create();
+
+
+        // Actuar
+        $response = $this->getJson("/api/recetas/{$receta->slug}");
+
+        // Comprobar
+        $response->assertOk();
+        $response->assertJsonPath('anotaciones_count', 0);
+        $response->assertJsonPath('anotaciones_avg_valoracion', null);
+    }
+
+    public function test_el_listado_de_recetas_devuelve_la_media_de_cada_una(): void
+    {
+        $receta = Receta::factory()->create();
+        Anotacion::factory()->create(['receta_id' => $receta->id, 'valoracion' => 2]);
+        Anotacion::factory()->create(['receta_id' => $receta->id, 'valoracion' => 5]);
+
+        $response = $this->getJson("/api/recetas");
+
+        $response->assertOk();
+        $response->assertJsonPath('data.0.anotaciones_count', 2);
+        $this->assertEquals(3.5, (float) $response->json('data.0.anotaciones_avg_valoracion'));
+    }
 }
