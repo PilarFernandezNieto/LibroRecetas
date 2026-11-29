@@ -7,14 +7,14 @@ use App\Models\Receta;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class AnotacionTest extends TestCase
 {
 
     use RefreshDatabase;
-    /** Datos válidos para crear una nota; cada test puede cambiar lo que necesite */
-
+    /** DATOS VÁLIDOS para crear una nota; cada test puede cambiar lo que necesite */
     private function datosValidos(array $cambios = []): array
     {
         return array_merge([
@@ -24,6 +24,32 @@ class AnotacionTest extends TestCase
         ], $cambios);
     }
 
+    /* DATOS NO VÁLIDOS: casos que la validación debe rechazar: [campo, valor] */
+    public static function datosNoValidos(): array
+    {
+        return [
+            'texto vacío' => ['texto', ''],
+            'texto de más de 2000 caracteres' => ['texto', str_repeat('a', 2001)],
+            'sin valoración' => ['valoracion', null],
+            'valoración 0' => ['valoracion', 0],
+            'valoración 6' => ['valoracion', 6],
+            'valoración negativa' => ['valoracion', -1],
+            'valoración con decimales' => ['valoracion', 3.5],
+            'valoración que no es un número' => ['valoracion', 'mucho'],
+            'sin fecha' => ['fecha_prueba', null],
+            'fecha que no es una fecha' => ['fecha_prueba', 'no-es-una-fecha'],
+            'fecha futura' => ['fecha_prueba', ' 2999-01-01']
+        ];
+    }
+    /** VALORES EN EL LÍMITE DE LO PERMITIDO, que deben aceptarse */
+    public static function valoresLimiteValidos(): array
+    {
+        return [
+            'valoracion mínima (1' => ['valoracion', 1],
+            'valoración máxima (5)' => ['valoracion', 5],
+            'texto de 2000 caracteres justos' => ['texto', str_repeat('a', 2000)]
+        ];
+    }
 
     public function test_el_listado_de_notas_es_publico(): void
     {
@@ -111,5 +137,33 @@ class AnotacionTest extends TestCase
             'receta_id' => $receta->id,
             'user_id' => $usuario->id
         ]);
+    }
+    #[DataProvider('datosNoValidos')]
+    public function test_no_se_crea_una_nota_con_datos_no_validos(string $campo, mixed $valor): void
+    {
+
+        $receta = Receta::factory()->create();
+        Sanctum::actingAs(User::factory()->create());
+
+        $response = $this->postJson(
+            "/api/recetas/{$receta->slug}/anotaciones",
+            $this->datosValidos([$campo => $valor]),
+        );
+        $response->assertUnprocessable();
+        $response->assertJsonValidationErrors($campo);
+        $this->assertDatabaseCount('anotaciones', 0);
+    }
+    #[DataProvider('valoresLimiteValidos')]
+    public function test_se_aceptan_los_valores_limite(string $campo, mixed $valor): void
+    {
+        $receta = Receta::factory()->create();
+        Sanctum::actingAs(User::factory()->create());
+
+        $response = $this->postJson(
+            "/api/recetas/{$receta->slug}/anotaciones",
+            $this->datosValidos([$campo => $valor]),
+        );
+        $response->assertCreated();
+        $this->assertDatabaseCount('anotaciones', 1);
     }
 }
