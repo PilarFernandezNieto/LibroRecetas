@@ -1,89 +1,48 @@
 #!/bin/bash
-# Ejecutar en el servidor, desde la raíz de la app Laravel desplegada
-# (ej: ./deploy.sh ..., estando dentro de esa carpeta).
+# Despliega los cambios del backend en producción
+# Ejecutar en el servidor, dentro de la carpeta del backend:
+# ./deploy.sh
 #
-# Uso:
-#   ./deploy.sh pre    Antes de subir el frontend por FileZilla: vacía public/assets
-#                      para no acumular builds antiguos de Vite (nombres con hash).
-#   ./deploy.sh post   Después de subir los cambios: limpia cachés de Laravel
-#                      y, si se indica, instala dependencias/migra la BD.
+# Qué hace:
+#   1. Trae los cambios de git (sólo si se pueden aplicar sin mezclar).
+#   2. Si ha cambiado composer.lock, instala las dependencias de producción.
+#   3. Ejecuta las migraciones pendientes (si no hay ninguna, no hace nada).
+#   4. Limpia las cachés de Laravel
 #
-# Ejemplos:
-#   ./deploy.sh pre
-#   ./deploy.sh post
-#   ./deploy.sh post --composer --migrate
+# El frontend no se despliega desde aquí: Vercel lo publica al hacer push
 
 set -euo pipefail
 
 APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-PUBLIC_DIR="$APP_DIR/public"
-ASSETS_DIR="$PUBLIC_DIR/assets"
 
 log() {
-  echo "[deploy] $1"
+    echo "[deploy] $1"
 }
 
-cmd_pre() {
-  if [ ! -d "$ASSETS_DIR" ]; then
-    log "No existe $ASSETS_DIR, nada que limpiar."
-    return
-  fi
+cd "$APP_DIR
 
-  log "Vaciando $ASSETS_DIR (build antiguo del frontend)..."
-  find "$ASSETS_DIR" -mindepth 1 -delete
-  log "Listo. Ahora sube el nuevo dist/ (index.html + assets/) por FileZilla."
-}
+COMMIT_ANTES="$(git rev-parse HEAD)"
 
-cmd_post() {
-  local run_composer=false
-  local run_migrate=false
+log "Trayendo cambios de git..."
+git pull --ff-only
 
-  for arg in "$@"; do
-    case "$arg" in
-      --composer) run_composer=true ;;
-      --migrate) run_migrate=true ;;
-      *)
-        log "Argumento desconocido: $arg"
-        exit 1
-        ;;
-    esac
-  done
+if [ "$(git rev-parse HEAD)" = "$COMMIT_ANTES" ]; then
+  log "No había cambios nuevos en git."
+fi
 
-  cd "$APP_DIR"
+if git diff --quiet "$COMMIT_ANTES" HEAD -- composer.lock; then
+  log "composer.lock no ha cambiado: no hace falta instalar dependencias."
+else
+  log "composer.lock ha cambiado: instalando dependencias de producción..."
+  composer install --no-dev --optimize-autoloader
+fi
 
-  if [ "$run_composer" = true ]; then
-    log "Instalando dependencias de Composer (producción)..."
-    composer install --no-dev --optimize-autoloader
-  fi
+log "Ejecutando migraciones pendientes..."
+php artisan migrate --force
 
-  if [ "$run_migrate" = true ]; then
-    log "Ejecutando migraciones pendientes..."
-    php artisan migrate --force
-  fi
+log "Limpiando cachés de Laravel..."
+php artisan optimize:clear
 
-  log "Limpiando cachés de Laravel..."
-  php artisan config:clear
-  php artisan cache:clear
-  php artisan route:clear
-  php artisan view:clear
+log "Despliegue completado."
 
-  log "Regenerando cachés de producción..."
-  php artisan config:cache
-  php artisan route:cache
 
-  log "Despliegue completado."
-}
-
-case "${1:-}" in
-  pre)
-    cmd_pre
-    ;;
-  post)
-    shift
-    cmd_post "$@"
-    ;;
-  *)
-    echo "Uso: $0 {pre|post} [--composer] [--migrate]"
-    exit 1
-    ;;
-esac
