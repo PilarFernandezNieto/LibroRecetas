@@ -9,6 +9,9 @@
 #   3. Ejecuta las migraciones pendientes (si no hay ninguna, no hace nada).
 #   4. Limpia las cachés de Laravel
 #
+# Los comandos de artisan se ejecutan como www-data (el usuario de Apache),
+# porque es el propietario de las cachés y de los logs de Laravel.
+#
 # El frontend no se despliega desde aquí: Vercel lo publica al hacer push
 
 set -euo pipefail
@@ -17,6 +20,10 @@ APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 log() {
     echo "[deploy] $1"
+}
+# NUEVO: ejecuta "php artisan ..." como el usuario de Apache
+artisan() {
+    sudo -u www-data php artisan "$@"
 }
 
 cd "$APP_DIR"
@@ -42,6 +49,13 @@ php artisan migrate --force
 
 log "Limpiando cachés de Laravel..."
 php artisan optimize:clear
+
+# NUEVO: Laravel no avisa si no puede borrar una caché, así que lo comprobamos
+if [ -f boostrap/cache/routes-v7.php] || [ -f bootstrap/cache/config.php]; then
+  log "ERROR: la caché de rutas o de configuración sigue en boostrap/cache/."
+  log "Revisa los permisos de esa carpeta antes de dar el despliegue por bueno."
+  exit 1
+fi
 
 log "Despliegue completado."
 

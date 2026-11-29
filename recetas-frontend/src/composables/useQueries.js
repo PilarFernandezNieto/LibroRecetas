@@ -47,7 +47,6 @@ export const useRecetaPublica = (slug) =>
     queryKey: computed(() => queryKeys.recetaPublica(toValue(slug))),
     queryFn: async () => {
       const { data } = await axios.get(`/api/recetas/${toValue(slug)}`)
-      console.log(data)
       return data
     },
     staleTime: 30 * 1000, // 30 segundos: volver a la receta enseguida no repite la petición
