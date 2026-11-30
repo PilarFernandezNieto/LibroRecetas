@@ -1,47 +1,45 @@
 <script setup>
-import { onMounted, ref, watch } from 'vue'
-import { useAuthStore } from '../stores/auth'
-import { useToastStore } from '../stores/toastStore'
+import { ref, watch } from 'vue'
 import GuestLayout from '../layouts/GuestLayout.vue'
 import RecetaPortada from '../components/RecetaPortada.vue'
 import { TailwindPagination } from 'laravel-vue-pagination'
 import Buscador from '../components/Buscador.vue'
 import { FwbSpinner } from 'flowbite-vue'
-import axios from '../utils/axios'
 import { useRecetasPublicas } from '../composables/useQueries.js'
+import { useRoute, useRouter } from 'vue-router'
 
-const buscar = ref('')
-const buscarDebounced = ref('')
-const page = ref(1)
+const route = useRoute()
+const router = useRouter()
+
+// La página y la búsqueda se leen de la URL (?page=4&buscar=sopa),
+// así al volver desde una receta se recupera donde estabas
+const page = ref(Number(route.query.page) || 1)
+const buscarDebounced = ref(typeof route.query.buscar === 'string' ? route.query.buscar : '')
+const buscar = ref(buscarDebounced.value) // el buscador empieza con la búsqueda de la URL
+
 let debounceTimer = null
 
 const { data: recetas, isFetching, isError } = useRecetasPublicas(page, buscarDebounced)
-
 watch(buscar, (nuevoValor) => {
   clearTimeout(debounceTimer)
   debounceTimer = setTimeout(() => {
     buscarDebounced.value = nuevoValor.trim()
-    page.value = 1 //una búsqueda nueva empieza en la primera página
+    page.value = 1 // una búsqueda nueva empieza en la primera página
   }, 500)
+})
+
+// cuando cambian la página o la búsqueda, se escriben en la URL
+watch([page, buscarDebounced], ([nuevaPagina, nuevaBusqueda]) => {
+  router.replace({
+    query: {
+      page: nuevaPagina > 1 ? nuevaPagina : undefined,
+      buscar: nuevaBusqueda || undefined,
+    },
+  })
 })
 
 const cambiarPagina = (nueva) => {
   page.value = nueva
-}
-
-const getRecetasIndex = async (page = 1, search = '') => {
-  loading.value = true
-  try {
-    const { data } = await axios.get(`/api/recetas?page=${page}&buscar=${search}`)
-    recetas.value = data
-  } catch (error) {
-    toastStore.addToast({
-      type: 'error',
-      message: error?.response?.data?.message ?? 'Error al cargar las recetas',
-    })
-  } finally {
-    loading.value = false
-  }
 }
 </script>
 

@@ -39,7 +39,7 @@ const porcentaje = computed(() => (valor.value / 5) * 100)
         :name="nombre"
         :value="n"
         :checked="valor === n"
-        :aria-label="'${n} de 5'"
+        :aria-label="`${n} de 5`"
         class="peer sr-only"
         @change="emit('update:modelValue', n)"
       />
@@ -58,7 +58,7 @@ const porcentaje = computed(() => (valor.value / 5) * 100)
     :aria-label="`${valor} de 5`"
     class="relative inline-block text-xl leading-none"
   >
-    <span :class="n <= valor ? 'text-terracota' : colorVacio">★★★★★</span>
+    <span :class="colorVacio">★★★★★</span>
     <span
       class="absolute left-0 top-0 overflow-hidden whitespace-nowrap text-terracota"
       :style="{ width: `${porcentaje}%` }"

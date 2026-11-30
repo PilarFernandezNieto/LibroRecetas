@@ -5,7 +5,7 @@ import { useRouter } from 'vue-router'
 const router = useRouter()
 const props = defineProps({
   type: {
-    type: String,
+    type: [String, Object],
     default: 'button',
   },
   to: {
@@ -16,8 +16,12 @@ const props = defineProps({
 const goBack = () => {
   if (props.to) {
     router.push(props.to)
+  } else if (window.history.state?.back) {
+    // Hay una página anterior dentro de la web: volver a ella
+    router.back()
   } else {
-    router.go(-1)
+    // Se ha llegado directamente (enlace, favorito): ir a la portada
+    router.push({ name: 'home' })
   }
 }
 </script>
